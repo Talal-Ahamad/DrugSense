@@ -216,3 +216,88 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# ==========================================
+# DrugSense
+# ==========================================
+
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.pyo
+
+venv/
+.venv/
+backend/venv/
+backend/.venv/
+
+
+# ---------- Environment / Secrets ----------
+.env
+.env.*
+!.env.example
+
+backend/.env
+frontend/.env
+
+
+# ---------- Node / React ----------
+node_modules/
+frontend/node_modules/
+
+dist/
+frontend/dist/
+
+.vite/
+
+
+# ---------- IDE / OS ----------
+.vscode/
+.idea/
+
+.DS_Store
+Thumbs.db
+
+
+# ---------- Logs ----------
+*.log
+
+
+# ==========================================
+# Machine Learning Data
+# ==========================================
+
+# GDSC raw datasets
+ml/data/gdsc/raw/*
+
+# GDSC generated/processed datasets
+ml/data/gdsc/processed/*
+
+# TCGA BRCA raw datasets
+ml/data/tcga_brca/raw/*
+
+# TCGA BRCA generated/processed datasets
+ml/data/tcga_brca/processed/*
+
+
+# Keep the directory structure in Git
+!ml/data/gdsc/raw/.gitkeep
+!ml/data/gdsc/processed/.gitkeep
+!ml/data/tcga_brca/raw/.gitkeep
+!ml/data/tcga_brca/processed/.gitkeep
+
+
+# ==========================================
+# ML Model Artifacts
+# ==========================================
+
+# Serialized models / preprocessors
+*.joblib
+*.pkl
+*.pickle
+
+
+# ---------- Temporary files ----------
+*.tmp
+*.temp
+~$*
