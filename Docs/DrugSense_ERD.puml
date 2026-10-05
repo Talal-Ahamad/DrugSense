@@ -1,0 +1,250 @@
+@startuml DrugSense_MongoDB_ERD
+
+' ============================================================
+' DrugSense — MongoDB Application Data Model
+' ============================================================
+
+title DrugSense — MongoDB Application Data Model
+
+caption
+MongoDB data model for patient report upload, extracted clinical and molecular information,
+cancer-specific AI drug prediction, Top-3 drug ranking, prediction history and SHAP explainability.
+endcaption
+
+left to right direction
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam linetype ortho
+skinparam nodesep 65
+skinparam ranksep 80
+skinparam ArrowColor #1F2937
+skinparam ArrowThickness 1.5
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam packageStyle rectangle
+
+skinparam entity {
+    BackgroundColor #FFFFFF
+    BorderThickness 2
+    FontColor #111827
+}
+
+' ============================================================
+' ACCOUNT, PATIENT & REPORT DATA
+' ============================================================
+
+package "ACCOUNT, PATIENT & REPORT DATA" #EFFFF9 {
+
+    entity "users\nPatient / doctor account" as users #E1F5EE {
+        * **_id** : ObjectId <<_id>>
+        --
+        name : string
+        email : string
+        institution : string
+        password_hash : string
+        role : patient | doctor
+        email_verified : bool
+        created_at : datetime
+    }
+
+
+    entity "patient_cases\nPatient & extracted clinical profile" as patient_cases #E1F5EE {
+        * **_id** : ObjectId <<_id>>
+        --
+        **user_id** : ObjectId <<REF>>
+        **cancer_type_id** : ObjectId <<REF>>
+        patient_reference : string
+        age : number
+        gender : string
+        cancer_stage : string
+        biomarkers : embedded[]
+        gene_mutations : embedded[]
+        gene_expression : embedded[]
+        created_at : datetime
+    }
+
+
+    entity "reports\nUploaded PDF metadata" as reports #E1F5EE {
+        * **_id** : ObjectId <<_id>>
+        --
+        **case_id** : ObjectId <<REF>>
+        **uploaded_by** : ObjectId <<REF>>
+        file_name : string
+        file_url : string
+        extraction_status : string
+        uploaded_at : datetime
+    }
+
+
+    users -[hidden]right-> patient_cases
+    patient_cases -[hidden]right-> reports
+}
+
+
+' ============================================================
+' CLINICAL REFERENCE & MACHINE LEARNING
+' ============================================================
+
+package "CLINICAL REFERENCE & MACHINE LEARNING" #EEF8FF {
+
+    entity "cancer_types\nBreast, Lung & Colorectal" as cancer_types #E6F1FB {
+        * **_id** : ObjectId <<_id>>
+        --
+        name : string
+        code : string
+        is_supported : bool
+    }
+
+
+    entity "models\nCancer-specific deployed model" as models #E6F1FB {
+        * **_id** : ObjectId <<_id>>
+        --
+        **cancer_type_id** : ObjectId <<REF>>
+        name : string
+        version : string
+        algorithm : string
+        model_path : string
+        roc_auc : number
+        pr_auc : number
+        is_active : bool
+        created_at : datetime
+    }
+
+
+    entity "drugs\nAnti-cancer drug reference" as drugs #E6F1FB {
+        * **_id** : ObjectId <<_id>>
+        --
+        name : string
+        target : string
+        drug_class : string
+        description : string
+    }
+
+
+    cancer_types -[hidden]right-> models
+    models -[hidden]right-> drugs
+}
+
+
+' ============================================================
+' DRUG PREDICTION & HISTORY
+' ============================================================
+
+package "DRUG PREDICTION & HISTORY" #FFF4EF {
+
+    entity "predictions\nStored prediction history" as predictions #FAECE7 {
+        * **_id** : ObjectId <<_id>>
+        --
+        **case_id** : ObjectId <<REF>>
+        **model_id** : ObjectId <<REF>>
+        status : string
+        created_at : datetime
+    }
+
+
+    entity "prediction_results\nTop-3 ranked drugs" as prediction_results #FAECE7 {
+        * **_id** : ObjectId <<_id>>
+        --
+        **prediction_id** : ObjectId <<REF>>
+        **drug_id** : ObjectId <<REF>>
+        rank : 1 | 2 | 3
+        effectiveness_percent : number
+        predicted_response : string
+    }
+
+
+    predictions -[hidden]right-> prediction_results
+}
+
+
+' ============================================================
+' EXPLAINABILITY
+' ============================================================
+
+package "EXPLAINABILITY" #F5F2FF {
+
+    entity "genes\nGene reference" as genes #EEEDFE {
+        * **_id** : ObjectId <<_id>>
+        --
+        symbol : string
+        name : string
+        pathway : string
+    }
+
+
+    entity "shap_explanations\nPer-drug prediction explanation" as shap_explanations #EEEDFE {
+        * **_id** : ObjectId <<_id>>
+        --
+        **result_id** : ObjectId <<REF>>
+        **gene_id** : ObjectId <<REF>>
+        shap_value : number
+        feature_value : string
+        impact : positive | negative
+    }
+
+
+    genes -[hidden]right-> shap_explanations
+}
+
+
+' ============================================================
+' RELATIONSHIPS
+' ============================================================
+
+' users -> patient_cases
+users "1" --> "N" patient_cases : owns\n(1 : N)
+
+
+' patient_cases -> reports
+patient_cases "1" --> "N" reports : has reports\n(1 : N)
+
+
+' cancer_types -> patient_cases
+cancer_types "1" --> "N" patient_cases : classifies\n(1 : N)
+
+
+' cancer_types -> models
+cancer_types "1" --> "N" models : has model versions\n(1 : N)
+
+
+' ------------------------------------------------------------
+' IMPORTANT:
+' Exact cardinality shown in the final image:
+' models = N
+' predictions = 1
+' ------------------------------------------------------------
+
+models "N" --> "1" predictions : produces\n(N : 1)
+
+
+' predictions -> prediction_results
+predictions "1" --> "N" prediction_results : contains Top-3\n(1 : N)
+
+
+' prediction_results -> drugs
+prediction_results "1" --> "N" drugs : ranked as\n(1 : N)
+
+
+' prediction_results -> shap_explanations
+prediction_results "1" --> "N" shap_explanations : explained by\n(1 : N)
+
+
+' genes -> shap_explanations
+genes "1" --> "N" shap_explanations : contributes to\n(1 : N)
+
+
+' ============================================================
+' VERTICAL LAYOUT HELPERS
+' ============================================================
+
+users -[hidden]down-> cancer_types
+cancer_types -[hidden]down-> predictions
+predictions -[hidden]down-> genes
+
+patient_cases -[hidden]down-> models
+models -[hidden]down-> prediction_results
+prediction_results -[hidden]down-> shap_explanations
+
+@enduml
